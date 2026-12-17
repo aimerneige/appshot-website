@@ -61,3 +61,14 @@ npm run preview  # serve dist/
   pixels and takes all its colors and window buttons from the `ChromeEnv` it receives.
 
 Add `os.<id>` and `os.<id>.desc` strings to the locale files for a new system.
+
+## Deployment
+
+```bash
+./deploy.sh                 # build and force-push dist/ to GitHub Pages
+./deploy.sh "commit msg"    # optional custom commit message
+```
+
+The script builds the site, then force-pushes `dist/` to `git@github.com:aimerneige/appshot.aimer.moe.git`
+(branch `master`) and removes `dist/` afterwards. The custom domain comes from `public/CNAME`
+(`appshot.aimer.moe`).
