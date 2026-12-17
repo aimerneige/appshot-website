@@ -369,7 +369,6 @@ button { cursor: pointer; }
 .style-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: var(--border-strong); }
 .style-card:active { transform: scale(0.96); transition-duration: 0.12s; }
 .style-card.active { border-color: var(--accent); background: var(--surface); box-shadow: 0 0 0 3px var(--accent-soft), var(--shadow-md); }
-.style-card.wide { grid-column: span 2; }
 .style-thumb { display: block; border-radius: 8px; overflow: hidden; background: var(--surface-3); box-shadow: 0 0 0 1px var(--border); }
 .style-thumb img { display: block; width: 100%; height: auto; }
 .style-meta { display: flex; flex-direction: column; padding: 0 3px; min-width: 0; }

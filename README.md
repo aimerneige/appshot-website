@@ -6,7 +6,7 @@ Everything runs locally in the browser; images are never uploaded.
 
 ## Features
 
-- **System and browser:** choose a system (AnduinOS, macOS, Windows 11, GNOME, KDE Plasma) and a browser (Firefox, Chrome, Edge, Safari, GNOME Web). The system supplies the colors, fonts, corner radius and window buttons; the browser supplies the toolbar layout. Each system offers only the browsers it can run, and each combination has a light and a dark variant.
+- **System and browser:** choose a system (AnduinOS, macOS, Windows 11, ChromeOS, GNOME, KDE Plasma) and a browser (Firefox, Chrome, Edge, Safari, GNOME Web). The system supplies the colors, fonts, corner radius and window buttons; the browser supplies the toolbar layout. Each system offers only the browsers it can run, and each combination has a light and a dark variant.
 - **Backgrounds:** gradient presets, solid colors with a custom hex input, a blurred wash made from the screenshot, or transparent
 - **Frame and shadow:** adjustable padding, glass-border width and opacity, and shadow strength
 - **Export:** PNG, JPEG or WebP at 0.5×, 1× or 2×; copy to the clipboard as PNG

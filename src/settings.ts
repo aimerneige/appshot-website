@@ -29,7 +29,7 @@ export interface Settings {
 
 export const DEFAULTS: Settings = {
   os: 'anduinos',
-  browsers: { anduinos: 'firefox', macos: 'safari', windows: 'edge', gnome: 'gnome-web', kde: 'firefox' },
+  browsers: { anduinos: 'firefox', macos: 'safari', windows: 'edge', chromeos: 'chrome', gnome: 'gnome-web', kde: 'firefox' },
   appearance: 'auto',
   url: 'https://nimbus.app/dashboard',
   title: 'Nimbus — Ship ideas at the speed of thought',

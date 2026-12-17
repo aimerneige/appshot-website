@@ -1,6 +1,6 @@
 import type { Ctx } from './draw'
 
-export type OsId = 'anduinos' | 'macos' | 'windows' | 'gnome' | 'kde'
+export type OsId = 'anduinos' | 'macos' | 'windows' | 'chromeos' | 'gnome' | 'kde'
 export type BrowserId = 'firefox' | 'chrome' | 'edge' | 'safari' | 'gnome-web'
 export type ChromeTheme = 'light' | 'dark'
 

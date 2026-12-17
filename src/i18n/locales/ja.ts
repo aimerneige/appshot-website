@@ -31,6 +31,8 @@ const ja: Messages = {
   'os.macos.desc': 'Aqua · 信号ボタン',
   'os.windows': 'Windows 11',
   'os.windows.desc': 'Fluent · Mica',
+  'os.chromeos': 'ChromeOS',
+  'os.chromeos.desc': 'Material You',
   'os.gnome': 'GNOME',
   'os.gnome.desc': 'Adwaita',
   'os.kde': 'KDE Plasma',

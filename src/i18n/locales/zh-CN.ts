@@ -31,6 +31,8 @@ const zhCN: Messages = {
   'os.macos.desc': 'Aqua · 红绿灯',
   'os.windows': 'Windows 11',
   'os.windows.desc': 'Fluent · Mica',
+  'os.chromeos': 'ChromeOS',
+  'os.chromeos.desc': 'Material You',
   'os.gnome': 'GNOME',
   'os.gnome.desc': 'Adwaita',
   'os.kde': 'KDE Plasma',

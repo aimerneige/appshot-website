@@ -409,7 +409,7 @@ export default function App() {
                     type="button"
                     role="radio"
                     aria-checked={s.os === o.id}
-                    className={`style-card${s.os === o.id ? ' active' : ''}${o.id === 'anduinos' ? ' wide' : ''}`}
+                    className={`style-card${s.os === o.id ? ' active' : ''}`}
                     onClick={() => set('os', o.id as OsId)}
                   >
                     <span className="style-thumb">
@@ -422,7 +422,7 @@ export default function App() {
                   </button>
                 ))}
               </div>
-              <div className="field">
+              {osDef.browsers.length > 1 && <div className="field">
                 <span className="field-label">{t('section.browser')}</span>
                 <Segmented<BrowserId>
                   ariaLabel={t('section.browser')}
@@ -430,7 +430,7 @@ export default function App() {
                   onChange={setBrowser}
                   options={osDef.browsers.map((b) => ({ value: b, label: BROWSER_NAMES[b] }))}
                 />
-              </div>
+              </div>}
               {s.os === 'anduinos' && chrome.br.adwaita && <p className="note" key="adw">{t('os.anduinos.adwaitaNote')}</p>}
               {s.os === 'anduinos' && !chrome.br.adwaita && <p className="note" key="flu">{t('os.anduinos.note')}</p>}
             </section>

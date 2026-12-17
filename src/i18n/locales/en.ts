@@ -30,6 +30,8 @@ const en = {
   'os.macos.desc': 'Aqua · traffic lights',
   'os.windows': 'Windows 11',
   'os.windows.desc': 'Fluent · Mica',
+  'os.chromeos': 'ChromeOS',
+  'os.chromeos.desc': 'Material You',
   'os.gnome': 'GNOME',
   'os.gnome.desc': 'Adwaita',
   'os.kde': 'KDE Plasma',

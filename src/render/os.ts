@@ -122,6 +122,32 @@ const windows: OsDef = {
 }
 
 // ---------------------------------------------------------------------------
+// ChromeOS: Chrome with the Material 3 ("Chrome Refresh 2023") look.
+// Rounded 12px windows, tinted tab strip, plain caption icons on the right.
+const chromeos: OsDef = {
+  id: 'chromeos',
+  font: '"Google Sans", "Google Sans Text", "Roboto", "Inter", system-ui, sans-serif',
+  radius: 12,
+  outline: (t) => (t === 'light' ? 'rgba(0,0,0,0.14)' : 'rgba(255,255,255,0.1)'),
+  decoration: 'csd',
+  palette: {
+    light: { frame: '#D3E3FD', bar: '#FFFFFF', field: '#E9EEF6', fieldBorder: null, text: '#1F1F1F', sub: '#474747', dim: '#A8ABB0', line: 'rgba(0,0,0,0.08)', tabShadow: 'rgba(0,0,0,0.12)', btn: 'rgba(0,0,0,0.06)' },
+    dark: { frame: '#1F1F1F', bar: '#3C3C3C', field: '#282828', fieldBorder: null, text: '#E3E3E3', sub: '#C7C7C7', dim: '#6F6F6F', line: 'rgba(0,0,0,0.4)', tabShadow: 'rgba(0,0,0,0.5)', btn: 'rgba(255,255,255,0.08)' },
+  },
+  controls: {
+    side: 'right',
+    width: 108,
+    draw(ctx, x0, cy, pal) {
+      icon(ctx, 'M6 12h12', x0 + 18, cy, 16, pal.text, 1.6)
+      icon(ctx, 'M6.5 6.5h11v11h-11z', x0 + 52, cy, 14, pal.text, 1.6)
+      icon(ctx, ICONS.close, x0 + 86, cy, 15, pal.text, 1.6)
+    },
+  },
+  defaultAccent: { id: 'default', light: '#0B57D0', dark: '#A8C7FA' },
+  browsers: ['chrome'],
+}
+
+// ---------------------------------------------------------------------------
 // GNOME (Adwaita / libadwaita)
 const adwaitaPalette: Record<'light' | 'dark', Palette> = {
   light: { frame: '#DEDEE2', bar: '#EBEBED', field: 'rgba(0,0,6,0.08)', fieldBorder: null, text: 'rgba(0,0,6,0.8)', sub: 'rgba(0,0,6,0.55)', dim: 'rgba(0,0,6,0.3)', line: 'rgba(0,0,6,0.12)', tabShadow: 'rgba(0,0,6,0.14)', btn: 'rgba(0,0,6,0.1)' },
@@ -191,7 +217,7 @@ const kde: OsDef = {
   browsers: ['firefox', 'chrome', 'edge', 'gnome-web'],
 }
 
-export const OSES: OsDef[] = [anduinos, macos, windows, gnome, kde]
+export const OSES: OsDef[] = [anduinos, macos, windows, chromeos, gnome, kde]
 export const OS_MAP = Object.fromEntries(OSES.map((o) => [o.id, o])) as Record<OsId, OsDef>
 export const GNOME = gnome
 
