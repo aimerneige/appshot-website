@@ -1,13 +1,29 @@
 import { roundRect, parseHex } from './draw'
-import type { ChromeTheme, StyleId, WindowStyle } from './types'
-import { anduinos } from './styles/anduinos'
-import { macos } from './styles/macos'
-import { windows } from './styles/windows'
-import { gnome } from './styles/gnome'
-import { kde } from './styles/kde'
+import type { BrowserId, ChromeTheme, OsId } from './types'
+import { ADWAITA_THREE_BUTTONS, GNOME, OS_MAP } from './os'
+import { BROWSER_MAP } from './browsers'
 
-export const STYLES: WindowStyle[] = [anduinos, macos, windows, gnome, kde]
-export const STYLE_MAP: Record<StyleId, WindowStyle> = Object.fromEntries(STYLES.map((s) => [s.id, s])) as Record<StyleId, WindowStyle>
+/** Combine an OS theme with a browser layout. */
+export function resolveChrome(osId: OsId, browserId: BrowserId) {
+  const os = OS_MAP[osId]
+  const br = BROWSER_MAP[os.browsers.includes(browserId) ? browserId : os.browsers[0]]
+  // libadwaita apps ignore the GTK theme and always draw Adwaita CSD
+  const eff = br.adwaita ? GNOME : os
+  const ssd = eff.decoration === 'ssd'
+  const titlebar = ssd ? (eff.titlebarHeight ?? 0) : 0
+  const controls = ssd ? null : br.adwaita && os.id !== 'gnome' ? ADWAITA_THREE_BUTTONS : eff.controls
+  return {
+    controls,
+    os,
+    eff,
+    br,
+    ssd,
+    titlebar,
+    height: br.height + titlebar,
+    radius: eff.radius,
+    bottomRadius: eff.bottomRadius ?? eff.radius,
+  }
+}
 
 export interface Gradient {
   id: string
@@ -37,7 +53,8 @@ export type Background =
   | { type: 'blur' }
 
 export interface RenderOptions {
-  style: StyleId
+  os: OsId
+  browser: BrowserId
   theme: ChromeTheme
   url: string
   title: string
@@ -62,9 +79,9 @@ export function autoScale(imgW: number) {
 }
 
 export function layout(img: { width: number; height: number }, o: RenderOptions) {
-  const st = STYLE_MAP[o.style]
+  const st = resolveChrome(o.os, o.browser)
   const k = o.scale
-  const chromeH = Math.round(st.chromeHeight * k)
+  const chromeH = Math.round(st.height * k)
   const winW = img.width
   const winH = img.height + chromeH
   const frame = Math.round(o.frame * k)
@@ -152,7 +169,7 @@ export function render(
   paintBackground(ctx, W, H, o.background, img)
 
   const r = st.radius * k
-  const br = (st.bottomRadius ?? st.radius) * k
+  const br = st.bottomRadius * k
   const fr = r + frame
   const fbr = br + frame
   const outerX = winX - frame
@@ -218,12 +235,28 @@ export function render(
   ctx.translate(winX, winY)
   ctx.scale(k, k)
   // Ensure the chrome exactly fills its rounded pixel height
-  ctx.scale(1, chromeH / k / st.chromeHeight)
-  st.draw(ctx, winW / k, { theme: o.theme, url: o.url, title: o.title, accent: o.accent })
+  ctx.scale(1, chromeH / k / st.height)
+  const lw = winW / k
+  const env = {
+    os: st.eff,
+    pal: st.eff.palette[o.theme],
+    theme: o.theme,
+    url: o.url,
+    title: o.title,
+    accent: o.accent,
+    font: st.eff.font,
+    browser: st.br.id,
+    controls: st.controls,
+  }
+  if (st.ssd && st.eff.drawTitlebar) {
+    st.eff.drawTitlebar(ctx, lw, env)
+    ctx.translate(0, st.titlebar)
+  }
+  st.br.draw(ctx, lw, env)
   ctx.restore()
   ctx.restore()
 
-  const outline = st.outline(o.theme)
+  const outline = st.eff.outline(o.theme)
   if (outline) {
     ctx.save()
     roundRect(ctx, winX + 0.5, winY + 0.5, winW - 1, winH - 1, [r, r, br, br])

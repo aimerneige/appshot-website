@@ -1,4 +1,5 @@
-import type { StyleId } from './render/types'
+import type { BrowserId, OsId } from './render/types'
+import { OS_MAP } from './render/os'
 
 export type Appearance = 'auto' | 'light' | 'dark'
 export type BgMode = 'none' | 'gradient' | 'solid' | 'blur'
@@ -7,7 +8,9 @@ export type ScaleMode = 'auto' | '1' | '1.5' | '2' | '3'
 export type ExportScale = '0.5' | '1' | '2'
 
 export interface Settings {
-  style: StyleId
+  os: OsId
+  /** last browser chosen for each OS */
+  browsers: Record<OsId, BrowserId>
   appearance: Appearance
   url: string
   title: string
@@ -25,7 +28,8 @@ export interface Settings {
 }
 
 export const DEFAULTS: Settings = {
-  style: 'anduinos',
+  os: 'anduinos',
+  browsers: { anduinos: 'firefox', macos: 'safari', windows: 'edge', gnome: 'gnome-web', kde: 'firefox' },
   appearance: 'auto',
   url: 'https://nimbus.app/dashboard',
   title: 'Nimbus — Ship ideas at the speed of thought',
@@ -42,16 +46,7 @@ export const DEFAULTS: Settings = {
   exportScale: '1',
 }
 
-/** Fixed accent for styles that have no accent palette. */
-export const STYLE_ACCENT: Record<StyleId, string> = {
-  anduinos: '#1A73E8',
-  macos: '#0A84FF',
-  windows: '#0067C0',
-  gnome: '#3584E4',
-  kde: '#3DAEE9',
-}
-
-const KEY = 'appshot.settings.v1'
+const KEY = 'appshot.settings.v2'
 
 export function loadSettings(): Settings {
   try {
@@ -62,6 +57,13 @@ export function loadSettings(): Settings {
       for (const k of Object.keys(DEFAULTS) as (keyof Settings)[]) {
         if (k in parsed && typeof parsed[k] === typeof DEFAULTS[k]) (out as Record<string, unknown>)[k] = parsed[k]
       }
+      if (!OS_MAP[out.os]) out.os = DEFAULTS.os
+      const bs = { ...DEFAULTS.browsers }
+      for (const id of Object.keys(bs) as OsId[]) {
+        const v = out.browsers?.[id]
+        if (v && OS_MAP[id].browsers.includes(v)) bs[id] = v
+      }
+      out.browsers = bs
       return out
     }
   } catch {

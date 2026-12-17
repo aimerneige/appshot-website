@@ -11,11 +11,13 @@ import {
   IconCopy, IconDownload, IconGithub, IconImage, IconLanguage, IconLink, IconMonitor, IconMoon,
   IconReset, IconSparkle, IconSun, IconTab, IconTrash, IconUpload, Logo,
 } from './components/Icons'
-import { GRADIENTS, SOLIDS, STYLES, STYLE_MAP, autoScale, layout, render, type Background, type RenderOptions } from './render/compose'
+import { GRADIENTS, SOLIDS, autoScale, layout, render, resolveChrome, type Background, type RenderOptions } from './render/compose'
+import { ADWAITA_ACCENTS, OSES, OS_MAP } from './render/os'
+import { BROWSER_MAP, BROWSER_NAMES } from './render/browsers'
 import { makeSample } from './render/sample'
-import type { ChromeTheme, StyleId } from './render/types'
+import type { BrowserId, ChromeTheme, OsDef, OsId } from './render/types'
 import {
-  DEFAULTS, STYLE_ACCENT, loadSettings, saveSettings,
+  DEFAULTS, loadSettings, saveSettings,
   type Appearance, type BgMode, type ExportScale, type Format, type ScaleMode, type Settings,
 } from './settings'
 import { parseHex } from './render/draw'
@@ -50,10 +52,7 @@ export default function App() {
   const { pref, resolved, setPref } = useTheme()
   const toast = useToast()
 
-  const [s, setS] = useState<Settings>(() => {
-    const v = loadSettings()
-    return STYLE_MAP[v.style] ? v : { ...DEFAULTS }
-  })
+  const [s, setS] = useState<Settings>(loadSettings)
   const set = useCallback(<K extends keyof Settings>(k: K, v: Settings[K]) => setS((o) => ({ ...o, [k]: v })), [])
   useEffect(() => saveSettings(s), [s])
 
@@ -64,12 +63,12 @@ export default function App() {
   const fileRef = useRef<HTMLInputElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
 
-  const style = STYLE_MAP[s.style]
+  const osDef = OS_MAP[s.os]
+  const browser = s.browsers[s.os]
+  const chrome = resolveChrome(s.os, browser)
   const chromeTheme: ChromeTheme = s.appearance === 'auto' ? resolved : s.appearance
-  const accent = useMemo(() => {
-    const a = style.accents?.find((x) => x.id === s.accentId) ?? style.accents?.[0]
-    return a ? a[chromeTheme] : STYLE_ACCENT[style.id]
-  }, [style, s.accentId, chromeTheme])
+  const accent = accentFor(osDef, s.accentId, chromeTheme, browser)
+  const setBrowser = (b: BrowserId) => setS((o) => ({ ...o, browsers: { ...o.browsers, [o.os]: b } }))
 
   const background: Background = useMemo(() => {
     switch (s.bgMode) {
@@ -83,7 +82,8 @@ export default function App() {
   const opts: RenderOptions | null = useMemo(() => {
     if (!img) return null
     return {
-      style: s.style,
+      os: s.os,
+      browser,
       theme: chromeTheme,
       url: s.url,
       title: s.title,
@@ -95,7 +95,7 @@ export default function App() {
       shadow: s.shadow,
       background,
     }
-  }, [img, s, chromeTheme, accent, background])
+  }, [img, s, browser, chromeTheme, accent, background])
 
   // ---- Sample image follows the page theme ----
   useEffect(() => {
@@ -124,17 +124,16 @@ export default function App() {
   const thumbs = useMemo(() => {
     const src = makeSample(chromeTheme === 'dark', 480, 64)
     const out: Record<string, string> = {}
-    for (const st of STYLES) {
+    for (const o of OSES) {
       const c = document.createElement('canvas')
-      const a = st.accents?.find((x) => x.id === s.accentId) ?? st.accents?.[0]
       render(c, src, {
-        style: st.id, theme: chromeTheme, url: s.url || 'https://example.com', title: s.title, accent: a ? a[chromeTheme] : STYLE_ACCENT[st.id],
+        os: o.id, browser: s.browsers[o.id], theme: chromeTheme, url: s.url || 'https://example.com', title: s.title, accent: accentFor(o, s.accentId, chromeTheme, s.browsers[o.id]),
         scale: 1, padding: 0, frame: 0, frameOpacity: 0, shadow: 0, background: { type: 'none' },
       }, 0.6)
-      out[st.id] = c.toDataURL()
+      out[o.id] = c.toDataURL()
     }
     return out
-  }, [chromeTheme, s.url, s.title, s.accentId])
+  }, [chromeTheme, s.url, s.title, s.accentId, s.browsers])
 
   // ---- Input ----
   const acceptFile = useCallback(async (file: File | Blob | null | undefined) => {
@@ -259,7 +258,7 @@ export default function App() {
     try {
       const mime = `image/${s.format}`
       const blob = await renderBlob(mime, Number(s.exportScale))
-      const name = `appshot-${s.style}-${stamp()}.${s.format === 'jpeg' ? 'jpg' : s.format}`
+      const name = `appshot-${s.os}-${browser}-${stamp()}.${s.format === 'jpeg' ? 'jpg' : s.format}`
       const a = document.createElement('a')
       a.href = URL.createObjectURL(blob)
       a.download = name
@@ -273,7 +272,7 @@ export default function App() {
     } finally {
       setBusy(false)
     }
-  }, [img, renderBlob, s.format, s.exportScale, s.style, t, toast])
+  }, [img, renderBlob, s.format, s.exportScale, s.os, browser, t, toast])
 
   const copy = useCallback(async () => {
     if (!img) return toast(t('toast.noImage'), 'info')
@@ -402,31 +401,38 @@ export default function App() {
         <aside className="panel">
           <div className="panel-scroll">
             <section className="group">
-              <h2 className="group-title">{t('section.style')}</h2>
-              <div className="styles" role="radiogroup" aria-label={t('section.style')}>
-                {STYLES.map((st) => (
+              <h2 className="group-title">{t('section.os')}</h2>
+              <div className="styles" role="radiogroup" aria-label={t('section.os')}>
+                {OSES.map((o) => (
                   <button
-                    key={st.id}
+                    key={o.id}
                     type="button"
                     role="radio"
-                    aria-checked={s.style === st.id}
-                    className={`style-card${s.style === st.id ? ' active' : ''}${st.id === 'anduinos' ? ' featured' : ''}`}
-                    onClick={() => set('style', st.id as StyleId)}
+                    aria-checked={s.os === o.id}
+                    className={`style-card${s.os === o.id ? ' active' : ''}${o.id === 'anduinos' ? ' wide' : ''}`}
+                    onClick={() => set('os', o.id as OsId)}
                   >
                     <span className="style-thumb">
-                      <img src={thumbs[st.id]} alt="" draggable={false} />
+                      <img src={thumbs[o.id]} alt="" draggable={false} />
                     </span>
                     <span className="style-meta">
-                      <span className="style-name">
-                        {t(`style.${st.id}` as MessageKey)}
-                        {st.id === 'anduinos' && <span className="badge">{t('style.featured')}</span>}
-                      </span>
-                      <span className="style-desc">{t(`style.${st.id}.desc` as MessageKey)}</span>
+                      <span className="style-name">{t(`os.${o.id}` as MessageKey)}</span>
+                      <span className="style-desc">{t(`os.${o.id}.desc` as MessageKey)} · {BROWSER_NAMES[s.browsers[o.id]]}</span>
                     </span>
                   </button>
                 ))}
               </div>
-              {s.style === 'anduinos' && <p className="note">{t('style.anduinos.note')}</p>}
+              <div className="field">
+                <span className="field-label">{t('section.browser')}</span>
+                <Segmented<BrowserId>
+                  ariaLabel={t('section.browser')}
+                  value={browser}
+                  onChange={setBrowser}
+                  options={osDef.browsers.map((b) => ({ value: b, label: BROWSER_NAMES[b] }))}
+                />
+              </div>
+              {s.os === 'anduinos' && chrome.br.adwaita && <p className="note" key="adw">{t('os.anduinos.adwaitaNote')}</p>}
+              {s.os === 'anduinos' && !chrome.br.adwaita && <p className="note" key="flu">{t('os.anduinos.note')}</p>}
             </section>
 
             <section className="group">
@@ -451,7 +457,7 @@ export default function App() {
                   <input className="input" value={s.url} spellCheck={false} onChange={(e) => set('url', e.target.value)} placeholder="https://example.com" />
                 </span>
               </label>
-              {style.usesTitle && (
+              {chrome.br.usesTitle && (
                 <label className="field">
                   <span className="field-label">{t('window.title')}</span>
                   <span className="input-wrap">
@@ -460,14 +466,14 @@ export default function App() {
                   </span>
                 </label>
               )}
-              {style.accents && (
+              {osDef.accents && (
                 <div className="field">
                   <span className="field-label">
                     {t('window.accent')}
                     <span className="field-sub">{t(`accent.${s.accentId}` as MessageKey)}</span>
                   </span>
                   <div className="swatches" role="radiogroup" aria-label={t('window.accent')}>
-                    {style.accents.map((a) => (
+                    {osDef.accents.map((a) => (
                       <button
                         key={a.id}
                         type="button"
@@ -476,7 +482,7 @@ export default function App() {
                         aria-label={t(`accent.${a.id}` as MessageKey)}
                         data-tip={t(`accent.${a.id}` as MessageKey)}
                         className={`swatch round${s.accentId === a.id ? ' active' : ''}`}
-                        style={{ '--sw': a[chromeTheme] } as React.CSSProperties}
+                        style={{ '--sw': accentFor(osDef, a.id, chromeTheme, browser) } as React.CSSProperties}
                         onClick={() => set('accentId', a.id)}
                       />
                     ))}
@@ -634,4 +640,11 @@ export default function App() {
       </div>
     </div>
   )
+}
+
+function accentFor(os: OsDef, id: string, theme: ChromeTheme, browser: BrowserId) {
+  const a = os.accents?.find((x) => x.id === id) ?? os.defaultAccent
+  // libadwaita ignores the GTK theme's colours but follows the GNOME accent setting
+  if (os.accents && BROWSER_MAP[browser].adwaita) return ADWAITA_ACCENTS[a.id] ?? a[theme]
+  return a[theme]
 }

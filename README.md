@@ -6,7 +6,7 @@ Everything runs locally in the browser; images are never uploaded.
 
 ## Features
 
-- **Window styles:** AnduinOS (featured), macOS, Windows 11, GNOME and KDE Plasma, each with a light and a dark variant
+- **System and browser:** choose a system (AnduinOS, macOS, Windows 11, GNOME, KDE Plasma) and a browser (Firefox, Chrome, Edge, Safari, GNOME Web). The system supplies the colors, fonts, corner radius and window buttons; the browser supplies the toolbar layout. Each system offers only the browsers it can run, and each combination has a light and a dark variant.
 - **Backgrounds:** gradient presets, solid colors with a custom hex input, a blurred wash made from the screenshot, or transparent
 - **Frame and shadow:** adjustable padding, glass-border width and opacity, and shadow strength
 - **Export:** PNG, JPEG or WebP at 0.5×, 1× or 2×; copy to the clipboard as PNG
@@ -24,6 +24,11 @@ Checked against the AnduinOS sources:
 - `src/mods/35-dconf-patch/dconf.ini` sets `gtk-theme='Fluent-round-Dark'`, `color-scheme='prefer-dark'`,
   `icon-theme='Fluent-dark'` and `button-layout=':minimize,maximize,close'`.
 - `src/mods/18-firefox-mod` ships Firefox as the browser.
+
+Fluent is installed **without** `-l/--libadwaita`, so libadwaita apps such as GNOME Web are not themed
+by Fluent. On AnduinOS, GNOME Web therefore renders as stock Adwaita, using the GNOME accent
+color that matches your choice. It still shows minimize, maximize and close buttons, because
+libadwaita follows the `button-layout` setting.
 
 The renderer uses the Fluent sass values: `$window-radius` 8px (round), `$corner-radius` 4px,
 titlebar `#F7F7F7` / `#202020`, `$base` `#FFFFFF` / `#2B2B2B`, circular titlebuttons, and the
@@ -48,8 +53,11 @@ npm run preview  # serve dist/
 2. Add an entry to `LOCALES` in `src/i18n/index.tsx`. The `match` prefixes are used to detect
    the language from the browser settings.
 
-## Adding a window style
+## Adding a system or browser
 
-Create a `WindowStyle` in `src/render/styles/` (see `types.ts`). It draws its chrome in
-logical pixels. Then register the style in `STYLES` in `src/render/compose.ts` and add its
-name and description strings to the locale files.
+- **System:** add an `OsDef` to `src/render/os.ts`. It defines the palette, font, corner radius,
+  window buttons, decoration type (client-side or a separate title bar) and the browsers it allows.
+- **Browser:** add a `BrowserDef` to `src/render/browsers.ts`. It draws the toolbar in logical
+  pixels and takes all its colors and window buttons from the `ChromeEnv` it receives.
+
+Add `os.<id>` and `os.<id>.desc` strings to the locale files for a new system.
