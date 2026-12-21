@@ -1,6 +1,7 @@
 // Browser chrome layouts. They take their colours, fonts and window buttons
 // from the OS theme (ChromeEnv), so any browser can sit on any OS.
-import { ICONS, favicon, fillRound, hline, icon, rgba, roundRect, splitUrl, text, urlText } from './draw'
+import { getDomain } from 'tldts'
+import { ICONS, favicon, fit, fillRound, hline, icon, rgba, roundRect, splitUrl, text, urlText } from './draw'
 import type { BrowserDef, BrowserId, ChromeEnv } from './types'
 import type { Ctx } from './draw'
 
@@ -241,30 +242,53 @@ const gnomeWeb: BrowserDef = {
     ctx.fillStyle = p.bar
     ctx.fillRect(0, 0, w, GW_H)
     const cy = GW_H / 2
-    const { L, R } = firstRow(ctx, w, cy, env)
-    icon(ctx, ICONS.back, L + 23, cy, 16, p.text, 1.7)
-    icon(ctx, ICONS.forward, L + 57, cy, 16, p.dim, 1.7)
-    icon(ctx, ICONS.reload, L + 91, cy, 16, p.text, 1.7)
-    const compact = w < 520
-    let rx = R - 18
-    icon(ctx, ICONS.menu, rx, cy, 16, p.text, 1.7)
-    if (!compact) {
-      rx -= 36
-      icon(ctx, ICONS.tabs, rx, cy, 16, p.text, 1.6)
-    }
-    const left = L + 112
-    const right = rx - 22
-    let fw = Math.min(Math.max(w * 0.48, 220), 640, right - left)
-    let fx = w / 2 - fw / 2
-    if (fx < left) fx = left
-    if (fx + fw > right) fw = Math.max(60, right - fx)
-    const fh = 34
-    fillRound(ctx, fx, cy - fh / 2, fw, fh, 6, p.field)
-    const url = splitUrl(env.url)
-    icon(ctx, url.secure ? ICONS.lock : ICONS.globe, fx + 18, cy, 15, p.sub, 1.6)
-    if (fw > 200) icon(ctx, ICONS.star, fx + fw - 18, cy, 15, p.sub, 1.6)
-    text(ctx, url.host + url.rest, fx + fw / 2, cy + 0.5, { font: `400 14px ${env.font}`, color: p.text, align: 'center', maxW: fw - 80 })
     hline(ctx, 0, GW_H, w, p.line)
+    const { R } = firstRow(ctx, w, cy, env)
+    if (R >= 35) icon(ctx, ICONS.chevLeft, 23, cy, 14, p.text, 1.2)
+    if (R >= 75) icon(ctx, ICONS.chevRight, 63, cy, 14, p.dim, 1.2)
+    if (R >= 114) icon(ctx, ICONS.plus, 102, cy, 17, p.text, 1.2)
+
+    const menuX = R - 17
+    const bookmarksX = menuX - 40
+    const tabsX = bookmarksX - 40
+    const left = 124
+    if (menuX < left) return
+    icon(ctx, ICONS.dots, menuX, cy, 17, p.text, 2)
+    const showOverview = tabsX >= left + 100
+    if (showOverview) {
+      icon(ctx, 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', tabsX, cy, 15, p.text, 1.2)
+      icon(ctx, 'M5 3v18M10 3v18M15 3v18M18 3l4 18', bookmarksX, cy, 14, p.text, 1.2)
+    }
+
+    const right = (showOverview ? tabsX : menuX) - 22
+    const available = right - left
+    if (available >= 36) {
+      // Epiphany clamps the centered location entry with a cubic transition.
+      // Reserve room around it for the header actions as the window shrinks.
+      const centered = Math.max(0, w - 2 * (w - right + 36))
+      const progress = Math.max(0, Math.min(1, (centered - 560) / 900))
+      const preferred = centered <= 560 ? centered : 860 - 300 * (1 - progress) ** 3
+      const fw = Math.min(available, Math.max(220, preferred))
+      const fx = Math.max(left, Math.min((w - fw) / 2, right - fw))
+      const fh = 34
+      fillRound(ctx, fx, cy - fh / 2, fw, fh, 8, p.field)
+      icon(ctx, 'M5 6h12M5 12h16M5 18h7', fx + 17, cy, 12, p.text, 1.9)
+      if (fw >= 68) icon(ctx, ICONS.reload, fx + fw - 17, cy, 14, p.text, 1.2)
+
+      const url = splitUrl(env.url)
+      const host = URL.parse(env.url)?.hostname ?? url.host
+      const domain = getDomain(host, { allowPrivateDomains: true })
+      const prefix = domain ? url.host.slice(0, host.length - domain.length) : ''
+      const warning = url.secure ? '' : 'Not Secure — '
+      const address = domain ? url.host : env.url
+      const font = `400 16px ${env.font}`
+      ctx.font = font
+      const label = fit(ctx, warning + address, fw - 76)
+      let x = fx + (fw - ctx.measureText(label).width) / 2
+      x += text(ctx, label.slice(0, warning.length), x, cy, { font, color: p.text })
+      x += text(ctx, label.slice(warning.length, warning.length + prefix.length), x, cy, { font, color: p.sub })
+      text(ctx, label.slice(warning.length + prefix.length), x, cy, { font, color: p.text })
+    }
   },
 }
 

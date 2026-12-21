@@ -151,7 +151,7 @@ const chromeos: OsDef = {
 // GNOME (Adwaita / libadwaita)
 const adwaitaPalette: Record<'light' | 'dark', Palette> = {
   light: { frame: '#DEDEE2', bar: '#EBEBED', field: 'rgba(0,0,6,0.08)', fieldBorder: null, text: 'rgba(0,0,6,0.8)', sub: 'rgba(0,0,6,0.55)', dim: 'rgba(0,0,6,0.3)', line: 'rgba(0,0,6,0.12)', tabShadow: 'rgba(0,0,6,0.14)', btn: 'rgba(0,0,6,0.1)' },
-  dark: { frame: '#232327', bar: '#2E2E32', field: 'rgba(255,255,255,0.1)', fieldBorder: null, text: '#FFFFFF', sub: 'rgba(255,255,255,0.65)', dim: 'rgba(255,255,255,0.3)', line: 'rgba(0,0,6,0.36)', tabShadow: 'rgba(0,0,0,0.45)', btn: 'rgba(255,255,255,0.1)' },
+  dark: { frame: '#232327', bar: '#2E2E32', field: '#424246', fieldBorder: null, text: '#FFFFFF', sub: 'rgba(255,255,255,0.5)', dim: 'rgba(255,255,255,0.3)', line: 'rgba(0,0,6,0.36)', tabShadow: 'rgba(0,0,0,0.45)', btn: 'rgba(255,255,255,0.1)' },
 }
 
 const gnome: OsDef = {
@@ -245,17 +245,17 @@ export const ADWAITA_ACCENTS: Record<string, string> = {
  */
 export const ADWAITA_THREE_BUTTONS: WindowControls = {
   side: 'right',
-  width: 104,
+  width: 115,
   draw(ctx, x0, cy, pal) {
-    const xs = [x0 + 22, x0 + 52, x0 + 82]
+    const xs = [x0 + 18, x0 + 55, x0 + 92]
     xs.forEach((x) => {
       ctx.beginPath()
       ctx.arc(x, cy, 12, 0, Math.PI * 2)
       ctx.fillStyle = pal.btn
       ctx.fill()
     })
-    icon(ctx, 'M7 12h10', xs[0], cy, 14, pal.text, 1.8)
-    icon(ctx, 'M6.5 6.5h11v11h-11z', xs[1], cy, 12, pal.text, 1.7)
-    icon(ctx, ICONS.close, xs[2], cy, 12, pal.text, 1.8)
+    icon(ctx, 'M5 12h14', xs[0], cy, 16, pal.text, 1.2)
+    icon(ctx, 'M5 5h14v14H5z', xs[1], cy, 16, pal.text, 1.2)
+    icon(ctx, ICONS.close, xs[2], cy, 16, pal.text, 1.2)
   },
 }
